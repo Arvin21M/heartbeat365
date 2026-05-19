@@ -1,4 +1,10 @@
 repos:
+  - 44Billion/44b-relay
+  - 44Billion/44b-vault
+  - 44Billion/44billion
+  - 44Billion/nappstore
+  - 44Billion/nappup
+  - 44Billion/nmmr
   - Anderson-Juhasc/nostrord
   - arkin0x/cyberspace
   - atrifat/nostr-filter-relay
@@ -10,8 +16,12 @@ repos:
   - barrydeen/wisp
   - barrydeen/wot-relay
   - believethehype/nostrdvm
+  - BigBrotr/analysis
+  - BigBrotr/bigbrotr
   - Bigbrotr/nostr-tools
+  - BigBrotr/nsec-leak-checker
   - Bigbrotr/relay-shadow-dvm
+  - BigBrotr/website
   - blackcoffeexbt/hardware-nostr-connect-device
   - camelus-hq/camelus
   - cashubtc/eNuts
@@ -136,7 +146,28 @@ repos:
   - pratik227/zap_dashboard
   - purrgrammer/chachi
   - relaystr/ndk
+  - routstr/agents-w-routstr
+  - routstr/client-sdk
+  - routstr/docs
+  - routstr/evals
+  - routstr/landingpage
+  - routstr/local-plus-plus
+  - routstr/otrta-client
+  - routstr/protocol
+  - routstr/routstr-chat
+  - routstr/routstr-cli
+  - routstr/routstr-core
+  - routstr/routstr-platform
+  - routstr/routstr-sdk
+  - routstr/routstr.sh
+  - routstr/routstrd
+  - routstr/routstrd-auth
+  - routstr/routstrd-client
+  - routstr/sixty-nuts
   - rust-nostr/nostr
+  - sanah9/nopu
+  - sanah9/nopu-android
+  - sanah9/nopu-ios
   - sanah9/noscall
   - sandwichfarm/nostr-watch
   - sepehr-safari/nostribe
