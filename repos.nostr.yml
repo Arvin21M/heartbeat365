@@ -16,7 +16,6 @@ repos:
   - barrydeen/wisp
   - barrydeen/wot-relay
   - believethehype/nostrdvm
-  - BigBrotr/analysis
   - BigBrotr/bigbrotr
   - Bigbrotr/nostr-tools
   - BigBrotr/nsec-leak-checker
