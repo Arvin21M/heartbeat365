@@ -53,6 +53,15 @@ jobs:
           console.log(`Checking ${allRepos.length} repos across ${yamlFiles.length} files...`);
 
           async function checkOne(owner_repo) {
+            // Entries with a provider prefix (e.g. `codeberg:`, `gitlab:`, `nostr:`)
+            // are not GitHub repos. Querying the GitHub API for them would return
+            // 404 and misclassify them as "broken". Until provider-specific checks
+            // exist, mark them as unsupported and skip the API call.
+            if (/^[a-z][a-z0-9+.-]*:/.test(owner_repo)) {
+              const provider = owner_repo.slice(0, owner_repo.indexOf(':'));
+              return { status: 'unsupported', provider };
+            }
+
             const url = `https://api.github.com/repos/${owner_repo}`;
             const res = await fetch(url, {
               headers: {
@@ -69,9 +78,32 @@ jobs:
               return { status: 'ok' };
             }
             if (res.status === 301) {
+              // GitHub's Location header for renamed repos points to
+              // /repositories/{id} (numeric), not /repos/{owner}/{name}, so a
+              // regex over the URL won't recover the new path. Follow the
+              // redirect and read full_name from the response body instead.
               const loc = res.headers.get('location') || '';
-              const m = loc.match(/\/repos\/([^/]+\/[^/]+)$/);
-              const new_name = m ? m[1] : null;
+              let new_name = null;
+              if (loc) {
+                // Small delay so the follow-up doesn't double the request rate
+                // against /repositories/{id} during large redirect months.
+                await new Promise((r) => setTimeout(r, 100));
+                try {
+                  const followed = await fetch(loc, {
+                    headers: {
+                      Authorization: `Bearer ${token}`,
+                      Accept: 'application/vnd.github+json',
+                      'User-Agent': 'heartbeat365-health-check',
+                    },
+                  });
+                  if (followed.ok) {
+                    const body = await followed.json();
+                    new_name = body.full_name || null;
+                  }
+                } catch {
+                  // fall through with new_name = null; report will show (unknown)
+                }
+              }
               return { status: 'redirect', redirect_to: new_name };
             }
             if (res.status === 404) return { status: 'not_found' };
@@ -96,16 +128,23 @@ jobs:
           const redirected = results.filter((r) => r.status === 'redirect');
           const archived = results.filter((r) => r.status === 'archived');
           const forbidden = results.filter((r) => r.status === 'forbidden');
+          const unsupported = results.filter((r) => r.status === 'unsupported');
           const errors = results.filter((r) => r.status === 'error');
 
           console.log(`broken (404): ${broken.length}`);
           console.log(`redirected: ${redirected.length}`);
           console.log(`archived: ${archived.length}`);
           console.log(`forbidden: ${forbidden.length}`);
+          console.log(`unsupported (non-GitHub): ${unsupported.length}`);
           console.log(`errors: ${errors.length}`);
 
           const totalReported =
-            broken.length + redirected.length + archived.length + forbidden.length + errors.length;
+            broken.length +
+            redirected.length +
+            archived.length +
+            forbidden.length +
+            unsupported.length +
+            errors.length;
 
           if (totalReported === 0) {
             console.log('No issues found. Skipping issue creation.');
@@ -116,6 +155,31 @@ jobs:
           const month = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
           const title = `Repo health check — ${month} — ${totalReported} issues found`;
 
+          // Render a repo identifier as a markdown link to its host page.
+          // Plain `owner/repo` → github.com. Prefixed `codeberg:` / `gitlab:`
+          // → the corresponding host. Other prefixes (e.g. `nostr:`) are not
+          // URLs and stay as plain inline code.
+          function renderRepoLink(id) {
+            if (!id) return '`(unknown)`';
+            const code = `\`${id}\``;
+            const colonIdx = id.indexOf(':');
+            if (colonIdx === -1) {
+              return `[${code}](https://github.com/${id})`;
+            }
+            const prefix = id.slice(0, colonIdx);
+            const rest = id.slice(colonIdx + 1);
+            const hosts = {
+              github: 'https://github.com/',
+              codeberg: 'https://codeberg.org/',
+              gitlab: 'https://gitlab.com/',
+            };
+            const base = hosts[prefix];
+            if (base && /^[^/]+\/[^/]+$/.test(rest)) {
+              return `[${code}](${base}${rest})`;
+            }
+            return code;
+          }
+
           let body = `Monthly check of \`repos.*.yml\` files against the GitHub API.\n\n`;
           body += `**${totalReported} entries need attention.**\n\n`;
 
@@ -124,7 +188,7 @@ jobs:
             body += `These return 404. May have been deleted, renamed (without a redirect), made private, or transferred without redirect.\n\n`;
             body += `| Repo | YAML file | Action |\n|---|---|---|\n`;
             for (const r of broken) {
-              body += `| \`${r.owner_repo}\` | \`${r.file}\` | Investigate manually |\n`;
+              body += `| ${renderRepoLink(r.owner_repo)} | \`${r.file}\` | Investigate manually |\n`;
             }
             body += `\n`;
           }
@@ -134,7 +198,7 @@ jobs:
             body += `GitHub returned a redirect. The new path is shown below — update the YAML to use it.\n\n`;
             body += `| Old name | New name | YAML file |\n|---|---|---|\n`;
             for (const r of redirected) {
-              body += `| \`${r.owner_repo}\` | \`${r.redirect_to || '(unknown)'}\` | \`${r.file}\` |\n`;
+              body += `| ${renderRepoLink(r.owner_repo)} | ${renderRepoLink(r.redirect_to)} | \`${r.file}\` |\n`;
             }
             body += `\n`;
           }
@@ -144,7 +208,7 @@ jobs:
             body += `These repos still exist but are read-only. They will not produce new events. Consider removing or leaving for historical context.\n\n`;
             body += `| Repo | YAML file |\n|---|---|\n`;
             for (const r of archived) {
-              body += `| \`${r.owner_repo}\` | \`${r.file}\` |\n`;
+              body += `| ${renderRepoLink(r.owner_repo)} | \`${r.file}\` |\n`;
             }
             body += `\n`;
           }
@@ -154,7 +218,17 @@ jobs:
             body += `These returned 403. Most commonly a token-scope or org-policy issue (e.g. fine-grained PAT lifetime > 366 days). Not necessarily a problem with the repo itself.\n\n`;
             body += `| Repo | YAML file |\n|---|---|\n`;
             for (const r of forbidden) {
-              body += `| \`${r.owner_repo}\` | \`${r.file}\` |\n`;
+              body += `| ${renderRepoLink(r.owner_repo)} | \`${r.file}\` |\n`;
+            }
+            body += `\n`;
+          }
+
+          if (unsupported.length) {
+            body += `## Unsupported provider — not checked (${unsupported.length})\n\n`;
+            body += `These entries use a non-GitHub provider prefix and the health checker can only call the GitHub API today. They were skipped, not failed. Adding provider-specific checks (Codeberg, GitLab, nostr) is tracked separately.\n\n`;
+            body += `| Repo | Provider | YAML file |\n|---|---|---|\n`;
+            for (const r of unsupported) {
+              body += `| ${renderRepoLink(r.owner_repo)} | \`${r.provider}\` | \`${r.file}\` |\n`;
             }
             body += `\n`;
           }
@@ -164,7 +238,7 @@ jobs:
             body += `Transient API errors. Check next month — these often fix themselves.\n\n`;
             body += `| Repo | YAML file |\n|---|---|\n`;
             for (const r of errors) {
-              body += `| \`${r.owner_repo}\` | \`${r.file}\` |\n`;
+              body += `| ${renderRepoLink(r.owner_repo)} | \`${r.file}\` |\n`;
             }
             body += `\n`;
           }
