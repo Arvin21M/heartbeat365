@@ -193,3 +193,7 @@ repos:
   - zeugmaster/macadamia
   - codeberg:joinmarket-ng/joinmarket-ng
   - gitlab:gitlab-org/cli
+  - gitlab:lightning-signer/lightning-signer.gitlab.io
+  - gitlab:lightning-signer/lnrod
+  - gitlab:lightning-signer/validating-lightning-signer
+  - gitlab:lightning-signer/vls-container
