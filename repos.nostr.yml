@@ -211,4 +211,36 @@ repos:
   - zapstore/knox
   - ZharlieW/Aegis
   - zmeyer44/flockstr
+  - gitlab:lightning-signer/lightning-signer.gitlab.io
+  - gitlab:lightning-signer/lnrod
+  - gitlab:lightning-signer/validating-lightning-signer
+  - gitlab:lightning-signer/vls-container
+  - gitlab:sebastix-group/nostr/nostr-ads
+  - gitlab:sebastix-group/nostr/nostrver.se
+  - gitlab:soapbox-pub/developer-mcp
+  - gitlab:soapbox-pub/dirk
+  - gitlab:soapbox-pub/ditto
+  - gitlab:soapbox-pub/ditto-playwright
+  - gitlab:soapbox-pub/ditto-relay
+  - gitlab:soapbox-pub/ditto-server
+  - gitlab:soapbox-pub/eclipse
+  - gitlab:soapbox-pub/getstacks.dev
+  - gitlab:soapbox-pub/knox
+  - gitlab:soapbox-pub/mkstack
+  - gitlab:soapbox-pub/mkstack-nsp
+  - gitlab:soapbox-pub/mostr
+  - gitlab:soapbox-pub/nostr-machina
+  - gitlab:soapbox-pub/nostrbook
+  - gitlab:soapbox-pub/nostrbook-mcp
+  - gitlab:soapbox-pub/nostrhub
+  - gitlab:soapbox-pub/nostrify
+  - gitlab:soapbox-pub/shakespeare
+  - gitlab:soapbox-pub/shakespeare-ai
+  - gitlab:soapbox-pub/sheila
+  - gitlab:soapbox-pub/soapbox
+  - gitlab:soapbox-pub/stacks-cli
+  - gitlab:soapbox-pub/stickynotes
+  - gitlab:soapbox-pub/strfry-policies
+  - gitlab:soapbox-pub/tribes-cli
+  - gitlab:soapbox-pub/warpzone
   - "nostr:naddr1qvzqqqrhnypzqwlsccluhy6xxsr6l9a9uhhxf75g85g8a709tprjcn4e42h053vaqy2hwumn8ghj76twv3jhstnwva5hgtnyv4mz7qgmwaehxw309aex2mrp0yh8wetnw3jhymnzw33jucm0d5hsqzrwdaehgunvd93qtffkpg"
